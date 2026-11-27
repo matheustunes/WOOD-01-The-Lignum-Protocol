@@ -1,0 +1,14 @@
+# Serraria Mecânica — recursos visuais
+
+- `public/assets/backgrounds/sawmill/sawmill-industrial-v1.png`: fundo original gerado pela ferramenta integrada de imagens, a partir da descrição de serraria biomecânica em pixel art com troncos, raízes presas a estruturas metálicas, fornos e circuitos ciano, sem personagens ou texto.
+- `public/assets/sprites/boss/mill-02-v1.png`: arte original gerada pela mesma ferramenta, solicitando um carrasco biomecânico com madeira reforçada, serras e núcleo energético; arquivo com transparência.
+- `public/assets/sprites/enemies/mill-enemies-v1.png`: atlas original gerado pela mesma ferramenta, solicitado como quatro silhuetas separadas em grade 2×2: lenhador, drone, prensador e triturador; arquivo com transparência.
+- Partículas, sinais de alerta, esteiras e elementos de profundidade são desenhados pelo Phaser. Pisos, plataformas, baús e parte dos efeitos reutilizam recursos do projeto.
+
+As imagens são novas para este projeto. A adequação visual e o balanceamento exigem avaliação humana durante uma partida completa.
+
+Prompts usados na ferramenta integrada:
+
+1. “Wide background for a 2D side-scrolling game level. Original cinematic modern 16-bit pixel art of the interior of a vast biomechanical sawmill: massive felled tree trunks being processed, ancient living roots trapped around dark iron girders, saw machinery, conveyor silhouettes, warm industrial furnaces and small cyan circuits, atmospheric smoke and layered depth. Side-on horizontal composition; background only, no characters, no interface, no text, no logos. Dark subdued lower area so gameplay sprites and platforms stay readable; wood and technology equally prominent.”
+2. “A single isolated enemy boss sprite for an original 2D side-view pixel art action platformer. Design MILL-02, a massive biomechanical sawmill executioner: compact broad silhouette, reinforced dark oak beams, heavy riveted iron armor, two industrial circular saws, corrupted glowing amber-cyan energy core; nature and machinery fused, readable at small size. Modern detailed 16-bit pixel art, side view facing left, no background, no shadow outside character, no text, no UI, no watermark. Transparent background.”
+3. “Sprite atlas in 2x2 grid, four DISTINCT small biomechanical enemies for a side-view 16-bit pixel art action platformer. Four cells of exactly equal size with large transparent gutters, one full-body character centered entirely inside each quadrant, no overlap. TOP LEFT: mechanical lumberjack wielding a circular saw, wooden torso and steel limbs. TOP RIGHT: compact flying processor drone of wood and metal with two rotors and cyan eye. BOTTOM LEFT: large stocky hydraulic industrial press robot with heavy wooden armor, orange core, piston fists. BOTTOM RIGHT: low aggressive wheeled crusher made from wood, steel and cutting blades. All facing left, crisp clean pixel art, transparent background, no ground, no labels, no numbers, no borders, no text.”

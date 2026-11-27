@@ -1,0 +1,10 @@
+{
+  "name": "wood-01-the-lignum-protocol",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite --host 127.0.0.1", "build": "vite build --configLoader runner", "preview": "vite preview --host 127.0.0.1" },
+  "dependencies": { "phaser": "^3.90.0" },
+  "devDependencies": { "vite": "^7.0.0" },
+  "engines": { "node": ">=20.19.0" }
+}

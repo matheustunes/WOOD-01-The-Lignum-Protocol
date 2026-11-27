@@ -1,0 +1,9 @@
+# Etapa 17.1 — recursos e limites
+
+`public/assets/sprites/player/wood-plasma-fire-v1.png` é uma spritesheet com quatro células de 543 × 724 pixels e fundo transparente, criada para este projeto pela ferramenta integrada de geração de imagens a partir de `wood-guardian-sheet-v1.png` como referência. O arquivo não usa material de terceiros adicional. A aparência, o encaixe e a fluidez precisam de aprovação humana.
+
+Prompt utilizado: “Game animation spritesheet only. Use the small WOOD-01 character in the reference sheet as the exact design reference. Draw four clearly separated side-view pixel-art poses in a single evenly spaced horizontal row: arm aiming, trigger press, short arm recoil, aim again. Maintain exactly the same silhouette, brown wooden armor, green leaves, cyan visor, facing right, character size and anchored feet. No circles, no glow, no smoke, no effects, no background, no text, no borders. Genuine transparent alpha outside the four figures. Each cell must be exactly one quarter of the image width, with the character centered in each cell and a constant baseline. Preserve the retro pixel-art palette and approved design; do not redesign.”
+
+A sequência é usada apenas durante o disparo horizontal no chão enquanto o personagem está parado ou freando, sem substituir o controlador ou as hitboxes do combo. Corrida, salto, mira elevada e outros estados conservam a apresentação anterior. As quatro poses são muito semelhantes e sua qualidade de movimento ainda precisa ser julgada em jogo.
+
+Os fragmentos metálicos e os disparos usam emissores reutilizáveis do Phaser, com limite de partículas vivas. Não foram produzidas spritesheets articuladas para inimigos ou chefes. A animação completa desses personagens, o refinamento das outras ações de WOOD, a revisão visual integral e o balanceamento humano permanecem pendentes.

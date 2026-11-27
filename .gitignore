@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+.npm-cache/
+.verification/
+*.log
+.DS_Store
+
+# Entregas geradas e materiais intermedi?rios locais
+/entrega-academica/
+/DOCUMENTACAO_ACADEMICA_FINAL/
