@@ -91,6 +91,13 @@ O desenvolvedor confirmou em teste físico que o jogo inicia e funciona no apare
 
 Os arquivos da integração estão em [`ports/r36s`](ports/r36s). Eles são uma **atualização parcial**, não um pacote pronto para instalação: precisam do jogo compilado, do runtime portátil ARM64 com QtWebEngine e de suas licenças. Esses componentes não estão incluídos nessa pasta; portanto, copiá-la sozinha para um cartão não instala o jogo. A configuração já testada utiliza o firmware dArkOSRE, Linux ARM64 e os drivers gráficos do próprio console.
 
+## Documentação acadêmica
+
+O relatório do projeto está disponível nos dois formatos:
+
+- [Ler o relatório em PDF](WOOD-01_Documentacao_Academica.pdf)
+- [Baixar o relatório editável em Word](WOOD-01_Documentacao_Academica.docx)
+
 ## Tecnologias
 
 | Tecnologia | Uso no projeto |
