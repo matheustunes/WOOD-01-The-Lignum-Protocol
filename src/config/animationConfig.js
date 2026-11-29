@@ -1,6 +1,12 @@
+/* Define quadros e taxas de animação de WOOD. AnimationController consulta
+ * estas configurações para registrar e selecionar clipes no Phaser. */
 import {COMBO_STEPS} from './characterConfig.js';
 // Índices locais e FPS configuráveis. DEAD usa a animação nomeada wood-death.
+// Identifica a folha, tamanho de cada quadro em pixels, número de colunas e
+// referência de pivô usada pela apresentação do personagem.
 export const WOOD_SHEET = Object.freeze({ key: 'wood-sheet', frameWidth: 160, frameHeight: 112, columns: 8, pivotX: 80, pivotY: 58 });
+// start é o primeiro quadro, count a quantidade, fps a taxa por segundo e
+// repeat=-1 indica repetição contínua; repeat=0 não acrescenta repetição.
 export const BASE_WOOD_ANIMATIONS = Object.freeze({
   IDLE: { key: 'wood-idle-loop', start: 0, count: 4, fps: 5, repeat: -1 },
   RUN: { key: 'wood-run', start: 4, count: 8, fps: 12, repeat: -1 },
@@ -10,8 +16,13 @@ export const BASE_WOOD_ANIMATIONS = Object.freeze({
   HURT: { key: 'wood-hurt', start: 23, count: 3, fps: 12.5, repeat: 0 },
   DEAD: { key: 'wood-death', start: 26, count: 8, fps: 12, repeat: 0 },
 });
+// A arrow function cria um objeto novo: ...base copia o clipe base, key/fps
+// substituem valores, e ...extra aplica ajustes opcionais por último.
 const clip=(key,base,fps=base.fps,extra={})=>({...base,key,fps,...extra});
 const B=BASE_WOOD_ANIMATIONS;
+// ...B mantém as animações base; os estados adicionais reutilizam seus quadros
+// com taxas ou sequências próprias. Os ataques calculam fps a partir da duração
+// configurada: 6000 corresponde a seis quadros vezes 1000 ms por segundo.
 export const WOOD_ANIMATIONS=Object.freeze({
   ...B,
   WALK:clip('wood-walk',B.RUN,7), START_RUN:clip('wood-start-run',B.RUN,22,{count:3,repeat:0}),
@@ -25,10 +36,14 @@ export const WOOD_ANIMATIONS=Object.freeze({
   ATTACK_3:clip('wood-attack-3',B.ATTACK,6000/COMBO_STEPS[2].duration,{activeFrames:COMBO_STEPS[2].activeFrames}), DEATH:clip('wood-death',B.DEAD),
   INTERACT:clip('wood-interact',B.IDLE,18,{repeat:0}),
 });
+// Retorna a duração estimada do clipe em milissegundos: quadros divididos por
+// quadros por segundo e multiplicados por 1000. Espera um estado existente.
 export const animationDuration = state => 1000 * WOOD_ANIMATIONS[state].count / WOOD_ANIMATIONS[state].fps;
 
 // PNG de teste verificado, exportado do gerador procedural autoral. Não é arte final.
 // VITE_WOOD_PROCEDURAL=true desativa o carregamento para testar o fallback offline.
+// O ternário escolhe uma lista vazia no modo procedural ou uma folha externa
+// para preload. import.meta.env é substituído pelo Vite conforme a configuração.
 export const PNG_SHEETS = import.meta.env.VITE_WOOD_PROCEDURAL === 'true' ? [] : [
   { key: WOOD_SHEET.key, url: 'assets/sprites/player/wood-guardian-sheet-v1.png', frameWidth: WOOD_SHEET.frameWidth, frameHeight: WOOD_SHEET.frameHeight },
 ];

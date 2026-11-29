@@ -1,0 +1,25 @@
+/* Verifica conteúdo e limites das legendas finais, navegação por teclado e
+ * controle simulado e comportamento após redimensionar a janela. */
+const {chromium}=require(process.env.WOOD_PLAYWRIGHT_PATH||'../.npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright');const assert=require('node:assert/strict'),fs=require('node:fs');
+// Abre o navegador, recolhe erros de página e prepara a pasta de capturas.
+(async()=>{const browser=await chromium.launch({executablePath:process.env.WOOD_CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true}),page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));fs.mkdirSync('.verification/etapa17-4',{recursive:true});
+// start encerra cenas ativas e inicia EndingScene; espera seu texto existir e
+// uma curta estabilização antes que o cenário seja inspecionado.
+const start=async()=>{await page.evaluate(()=>{g.scene.getScenes(true).forEach(s=>g.scene.stop(s.sys.settings.key));g.scene.start('EndingScene');});await page.waitForFunction(()=>g.scene.isActive('EndingScene')&&!!g.scene.getScene('EndingScene').body);await page.waitForTimeout(500);};
+// pad simula pressionar e soltar o botão i. Em cada transição, aguarda até que
+// WoodInput registre o estado correspondente à ação, evitando leituras precoces.
+const pad=async(i,action)=>{for(const pressed of [true,false]){await page.evaluate(({i,pressed})=>window.pad.buttons[i].pressed=pressed,{i,pressed});await page.waitForFunction(({action,pressed})=>g.scene.getScenes(true).some(s=>s.woodInput?.current?.[action]===pressed),{action,pressed},{timeout:10000});}};
+// Carrega o jogo, expõe a instância Phaser e aguarda o menu antes do teste.
+try{await page.goto(process.env.WOOD_TEST_URL);await page.evaluate(async()=>window.g=(await import(document.querySelector('script[src*="/src/main.js"]').src)).game);await page.waitForFunction(()=>g.scene.isActive('MenuScene'));await start();
+// Guarda os três primeiros textos esperados para comparação literal.
+const expected=['LIGNUM caiu. Seus circuitos deixaram de comandar as raízes aprisionadas.','Sem as máquinas de extração, a floresta começou a se recuperar entre os vestígios da tecnologia.','WOOD-01 permaneceu. Não como dono da floresta, mas como guardião de um futuro compartilhado.'];
+// Percorre as sete telas com Enter. Verifica índice, quantidade de linhas e
+// limites dentro da região inferior; duas telas são salvas como evidência visual.
+for(let i=0;i<7;i++){const state=await page.evaluate(()=>{const s=g.scene.getScene('EndingScene');return {index:s.index,text:s.body.text,lines:s.body.getWrappedText().length,bounds:{left:s.body.getBounds().left,right:s.body.getBounds().right,top:s.body.getBounds().top,bottom:s.body.getBounds().bottom}};});assert.equal(state.index,i);assert(state.lines<=2&&state.bounds.left>=0&&state.bounds.right<=1280&&state.bounds.top>=440&&state.bounds.bottom<=650,JSON.stringify(state));if(i<3)assert.equal(state.text,expected[i]);if(i===3)assert.equal(state.text,'A natureza n\u00e3o foi programada para obedecer.');if(i===0)await page.screenshot({path:'.verification/etapa17-4/legendas.png'});if(i===3)await page.screenshot({path:'.verification/etapa17-4/frase-tematica.png'});await page.keyboard.press('Enter');await page.waitForTimeout(500);}
+// Após a sequência, reinicia o encerramento em 960x600, confere o encaixe do
+// canvas e das legendas e usa Escape para retornar ao menu.
+await page.waitForFunction(()=>g.scene.isActive('MenuScene'));await start();await page.setViewportSize({width:960,height:600});await page.waitForTimeout(300);const resize=await page.evaluate(()=>{const s=g.scene.getScene('EndingScene'),r=document.querySelector('canvas').getBoundingClientRect();return {w:r.width,h:r.height,lines:s.body.getWrappedText().length};});assert(resize.w<=960&&resize.h<=600&&resize.lines<=3);await page.screenshot({path:'.verification/etapa17-4/legendas-960.png'});await page.keyboard.press('Escape');await page.waitForFunction(()=>g.scene.isActive('MenuScene'));
+// Instala um leitor de controle simulado: A avança e B volta. Por fim, remove
+// o leitor, testa pulo imediato pelo teclado e exige ausência de erros de página.
+await start();await page.evaluate(()=>{window.pad={axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false,value:0}))};g.woodPadReader=()=>window.pad;});await pad(0,'confirm');await page.waitForFunction(()=>g.scene.getScene('EndingScene').index===1);await page.waitForTimeout(250);await pad(1,'back');await page.waitForFunction(()=>g.scene.isActive('MenuScene'));await page.evaluate(()=>{g.woodPadReader=null;g.scene.stop('MenuScene');g.scene.start('EndingScene');});await page.waitForFunction(()=>g.scene.isActive('EndingScene'));await page.keyboard.press('Escape');await page.waitForFunction(()=>g.scene.isActive('MenuScene'),null,{timeout:5000});assert.deepEqual(errors,[]);console.log('PASS conteúdo, legendas, 7 páginas, teclado, Gamepad simulado, pular imediato e redimensionamento');
+}finally{await browser.close();}})().catch(e=>{console.error('ENDING FAILURE',e);process.exitCode=1});

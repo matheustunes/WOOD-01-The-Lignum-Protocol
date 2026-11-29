@@ -27,13 +27,13 @@ Ao longo da campanha, o jogador encontra baús, melhorias e checkpoints. O progr
 - Tutorial contextual, controles para teclado e suporte a Gamepad compatível.
 - Música, efeitos sonoros e ajustes de volume.
 
-## Jogar no Windows ? sem instalar depend?ncias
+## Jogar no Windows — sem instalar dependências
 
-1. No GitHub, clique em **Code ? Download ZIP** e extraia o arquivo por completo.
-2. Abra a pasta extra?da e d? dois cliques em **INICIAR-WOOD-01.bat**.
-3. Mantenha a janela aberta enquanto joga. O navegador abrir? automaticamente; se necess?rio, acesse o endere?o mostrado na janela.
+1. No GitHub, clique em **Code → Download ZIP** e extraia o arquivo por completo.
+2. Abra a pasta extraída e dê dois cliques em **INICIAR-WOOD-01.bat**.
+3. Mantenha a janela aberta enquanto joga. O navegador abrirá automaticamente; se necessário, acesse o endereço mostrado na janela.
 
-Requisitos: Windows, PowerShell e um navegador moderno com WebGL. N?o ? necess?rio instalar Node.js para jogar. Para encerrar, feche a janela do servidor e a aba do navegador.
+Requisitos: Windows, PowerShell e um navegador moderno com WebGL. Não é necessário instalar Node.js para jogar. Para encerrar, feche a janela do servidor e a aba do navegador.
 
 ## Como jogar
 
@@ -83,13 +83,13 @@ O jogo utiliza o armazenamento local do navegador (`localStorage`) para guardar 
 
 Ao iniciar uma nova campanha quando já existe progresso válido, o jogo solicita confirmação. O salvamento usa checkpoints, não necessariamente a posição exata em que o jogador pausou.
 
-## Vers?o para R36S
+## Versão para R36S
 
-O projeto possui uma adapta??o experimental para o port?til R36S, baseada no mesmo jogo web e executada offline por QtWebEngine em ARM64. O trabalho inclui inicializadores para PortMaster, diagn?stico, integra??o gr?fica EGLFS/Mali, mapeamento de controle e recursos otimizados para reduzir o uso de mem?ria. A adapta??o mant?m a vers?o de computador independente.
+O projeto possui uma adaptação experimental para o portátil R36S, baseada no mesmo jogo web e executada offline por QtWebEngine em ARM64. O trabalho inclui inicializadores para PortMaster, diagnóstico, integração gráfica EGLFS/Mali, mapeamento de controle e recursos otimizados para reduzir o uso de memória. A adaptação mantém a versão de computador independente.
 
-O desenvolvedor confirmou em teste f?sico que o jogo inicia e funciona no aparelho. O desempenho ainda pode ser aprimorado e a campanha completa n?o foi validada em todos os dispositivos ou firmwares.
+O desenvolvedor confirmou em teste físico que o jogo inicia e funciona no aparelho. O desempenho ainda pode ser aprimorado e a campanha completa não foi validada em todos os dispositivos ou firmwares.
 
-Os arquivos da integra??o est?o em [`ports/r36s`](ports/r36s). Eles s?o uma **atualiza??o parcial**, n?o um pacote pronto para instala??o: precisam do jogo compilado, do runtime port?til ARM64 com QtWebEngine e de suas licen?as. Esses componentes n?o est?o inclu?dos nessa pasta; portanto, copi?-la sozinha para um cart?o n?o instala o jogo. A configura??o j? testada utiliza o firmware dArkOSRE, Linux ARM64 e os drivers gr?ficos do pr?prio console.
+Os arquivos da integração estão em [`ports/r36s`](ports/r36s). Eles são uma **atualização parcial**, não um pacote pronto para instalação: precisam do jogo compilado, do runtime portátil ARM64 com QtWebEngine e de suas licenças. Esses componentes não estão incluídos nessa pasta; portanto, copiá-la sozinha para um cartão não instala o jogo. A configuração já testada utiliza o firmware dArkOSRE, Linux ARM64 e os drivers gráficos do próprio console.
 
 ## Tecnologias
 

@@ -1,4 +1,9 @@
-// Source cells are 543 x 724. Scale and foot anchors keep art aligned with existing bodies.
+// Cada quadro original mede 543 por 724 pixels; escala e âncora dos pés alinham a arte ao corpo físico.
+/* Tabela de apresentação das folhas de animação dos inimigos das três fases.
+ * EncounterDirector usa cada chave para localizar textura, escala e âncora. */
+// Cada objeto informa key da textura, scale relativo ao desenho e foot como
+// posição de referência vertical na folha. air e jumper alteram a escolha de
+// quadros no componente visual; estes dados não definem a hitbox física.
 export const ENEMY_MOTION=Object.freeze({
   forest_chaser:{key:'forest-chaser-motion-v1',scale:64/312,foot:492},
   forest_drone:{key:'forest-drone-motion-v1',scale:50/252,foot:362,air:true},

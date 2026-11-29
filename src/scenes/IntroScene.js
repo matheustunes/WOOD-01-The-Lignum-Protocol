@@ -1,11 +1,19 @@
+/* Introdução narrativa da campanha e da floresta original. Exibe textos
+ * gradualmente e encaminha o jogador à cena correspondente. */
 import Phaser from 'phaser';
 import { INTRO } from '../config/StoryData.js';
 import { button, textStyle } from '../systems/ui.js';
 import WoodInput from '../systems/WoodInput.js';
 
+// Scene herdada fornece objetos, câmera, entrada, eventos e transições Phaser.
 export default class IntroScene extends Phaser.Scene {
+  // super identifica esta cena no Scene Manager.
   constructor() { super('IntroScene'); }
+  // O Phaser fornece os dados da transição. Boolean converte campaign em um
+  // estado verdadeiro ou falso; o objeto padrão permite iniciar sem argumentos.
   init(data={}) { this.campaignIntro=Boolean(data.campaign); }
+  // Chamado ao iniciar: cria o adaptador de entrada e escolhe os momentos da
+  // campanha ou a lista INTRO utilizada pela floresta original.
   create() {
     this.actions=new WoodInput(this);
     this.moments=this.campaignIntro?[
@@ -14,7 +22,11 @@ export default class IntroScene extends Phaser.Scene {
       {title:'O DESPERTAR',text:'Após um longo silêncio, WOOD desperta entre árvores e máquinas madeireiras.'},
       {title:'A MISSÃO',text:'Descubra o que aconteceu. Proteja a floresta e impeça a destruição.'},
     ]:INTRO;
+    // index identifica o quadro, characters conta letras exibidas, elapsed
+    // acumula milissegundos e busy/leaving bloqueiam ações concorrentes.
     this.index = 0; this.characters = 0; this.elapsed = 0; this.busy = false; this.leaving = false;
+    // Cria fundo e gradiente; textos e moldura são reunidos em um contêiner
+    // para os tweens alterarem sua opacidade em conjunto.
     this.add.image(640,360,'menu-forest-guardian').setDisplaySize(1280,720);
     this.add.graphics().fillGradientStyle(0x071817,0x071817,0x07120f,0x07120f,0.05,0.05,0.92,0.92).fillRect(0,0,1280,720);
     this.art = this.add.graphics();
@@ -25,6 +37,8 @@ export default class IntroScene extends Phaser.Scene {
     this.nextButton = button(this, 970, 625, 'AVANÇAR →', () => this.advance());
     button(this, 260, 625, 'PULAR INTRO [ESC]', () => this.finish());
     this.add.text(640, 580, '[ ENTER ] / [ ESPAÇO ] • completar texto ou avançar', { ...textStyle, fontSize: '14px', color: '#b9d8cb' }).setOrigin(0.5);
+    // Ignora repetição de tecla: Escape pula, Enter e Espaço avançam. As ações
+    // equivalentes de controle são verificadas no método update.
     this.onKey = event => {
       if (event.repeat) return;
       if (event.code === 'Escape') this.finish();
@@ -32,15 +46,21 @@ export default class IntroScene extends Phaser.Scene {
     };
     const keyboard = this.input.keyboard;
     const camera = this.cameras.main;
+    // Registra entrada e remove o callback ao encerrar; a limpeza também remove
+    // o callback da câmera e interrompe tweens ainda ativos do contêiner.
     keyboard.on('keydown', this.onKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       keyboard.off('keydown', this.onKey);
       camera.off(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.onFadeComplete);
       this.tweens.killTweensOf(this.content);
     });
+    // fadeIn inicia a transição de 350 ms; showMoment prepara os textos que
+    // serão revelados gradualmente por update depois que a cena estiver ativa.
     this.cameras.main.fadeIn(350, 5, 15, 18);
     this.showMoment();
   }
+  // Lê o quadro pelo índice, limpa a narração e redesenha a moldura. O ternário
+  // altera o texto do botão no último quadro; as coordenadas são pixels locais.
   showMoment() {
     const moment = this.moments[this.index];
     this.chapter.setText(`ARQUIVO DE MISSÃO / 0${this.index + 1} — 04`);
@@ -52,6 +72,8 @@ export default class IntroScene extends Phaser.Scene {
     g.lineStyle(3,0x78563a,0.95).lineBetween(80,355,1168,355).lineBetween(80,355,80,565);
     g.lineStyle(1,this.index === 1 ? 0xe59748 : 0x79d8d2,0.9).lineBetween(96,365,450,365).lineBetween(450,365,465,355).lineBetween(115,555,320,555);
   }
+  // Durante transição retorna. Enquanto o texto aparece, o comando o completa;
+  // depois, muda de quadro ou encerra no último.
   advance() {
     if (this.busy || this.leaving) return;
     if (this.characters < this.moments[this.index].text.length) {
@@ -60,12 +82,16 @@ export default class IntroScene extends Phaser.Scene {
     }
     if (this.index === this.moments.length - 1) { this.finish(); return; }
     this.busy = true;
+    // Tween interpola alpha até zero em 220 ms. O callback muda o índice e inicia
+    // outro tween até alpha 1; busy só é liberado após a segunda etapa.
     this.tweens.add({ targets: this.content, alpha: 0, duration: 220, onComplete: () => {
       if (this.leaving) return;
       this.index++; this.showMoment();
       this.tweens.add({ targets: this.content, alpha: 1, duration: 260, onComplete: () => { this.busy = false; } });
     } });
   }
+  // leaving impede saídas duplicadas. Após o fade, start inicia a campanha ou
+  // a floresta original com os dados adequados.
   finish() {
     if (this.leaving) return;
     this.leaving = true;
@@ -73,10 +99,14 @@ export default class IntroScene extends Phaser.Scene {
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, this.onFadeComplete);
     this.cameras.main.fadeOut(350, 5, 15, 18);
   }
+  // Phaser chama update por quadro: time é o relógio e delta o tempo desde o
+  // quadro anterior, em milissegundos. Aqui somente delta é usado.
   update(time, delta) {
     if(this.actions.just('confirm'))this.advance();else if(this.actions.just('back'))this.finish();
     if (this.busy || this.leaving) return;
     if (this.characters >= this.moments[this.index].text.length) return;
+    // Acumula tempo e revela uma letra por 28 ms. floor descarta frações,
+    // %= preserva o restante e min impede ultrapassar o tamanho do texto.
     this.elapsed += delta;
     const added = Math.floor(this.elapsed / 28);
     if (!added) return;

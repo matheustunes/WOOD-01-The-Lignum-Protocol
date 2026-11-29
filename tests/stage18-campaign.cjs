@@ -1,0 +1,36 @@
+// Campanha controlada por entradas, sem alterar posição, vida, encontros, chefe
+// ou temporizadores. As tentativas no checkpoint usam a interface pública.
+/* Controlador automatizado para atravessar as três fases e o encerramento.
+ * Usa entradas de teclado; observa métricas e estados sem reposicionar o jogador. */
+const {chromium}=require(process.env.WOOD_PLAYWRIGHT_PATH||'../.npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright');
+const assert=require('node:assert/strict');
+// A função assíncrona inicia Chrome e uma aba. held e set acompanham teclas
+// pressionadas para evitar repetições; release solta todas ao terminar ou pausar.
+(async()=>{const browser=await chromium.launch({executablePath:process.env.WOOD_CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});const held=new Set();const set=async(k,on)=>{if(on&&!held.has(k)){held.add(k);await page.keyboard.down(k);}else if(!on&&held.has(k)){held.delete(k);await page.keyboard.up(k);}};const release=async()=>{for(const k of [...held])await set(k,false)};
+// Abre a URL configurada, navega por Nova Campanha e pula a introdução usando
+// entradas. waitForFunction sincroniza cada comando com a cena esperada.
+try{await page.goto(process.env.WOOD_TEST_URL);await page.evaluate(async()=>window.game=(await import(document.querySelector('script[src*="/src/main.js"]').src)).game);await page.waitForFunction(()=>game.scene.isActive('MenuScene')&&game.scene.getScene('MenuScene').menuEntries?.length);await page.keyboard.press('Enter');await page.waitForFunction(()=>game.scene.getScene('MenuScene').menuEntries?.some(e=>e.label.text==='NOVA CAMPANHA'));await page.keyboard.press('Enter');await page.waitForFunction(()=>game.scene.isActive('IntroScene'));await page.keyboard.press('Escape');await page.waitForFunction(()=>game.scene.isActive('CampaignForestScene')&&game.scene.getScene('CampaignForestScene').player);
+// O prazo de 900000 ms limita a tentativa. completed, deaths, waveSets e
+// bossStages acumulam observações para registrar o percurso e as tentativas.
+const start=Date.now(),deadline=start+900000,completed=[],deaths={CampaignForestScene:0,SawmillScene:0,CoreScene:0},waveSets={},bossStages={};let lastJump=0,lastChest=0,lastLog=0,lastScene='';
+// A cada iteração, evaluate lê a cena de campanha ativa dentro da página e
+// coleta posição, vida, inimigos, obstáculos, chefe e métricas sem modificá-los.
+while(Date.now()<deadline){const p=await page.evaluate(()=>{const stages=['CampaignForestScene','SawmillScene','CoreScene'],s=stages.map(k=>game.scene.getScene(k)).find(s=>game.scene.isActive(s.sys.settings.key));if(!s)return {ending:game.scene.isActive('EndingScene'),menu:game.scene.isActive('MenuScene')};const p=s.player,d=s.director;return {key:s.sys.settings.key,finished:s.finished,hp:p.hp,x:p.x,y:p.y,feet:p.body.bottom,vx:p.body.velocity.x,facing:p.facing,ground:p.body.blocked.down,blocked:p.body.blocked.right,wave:d.index,waveActive:!!d.wave,pending:d.pending,enemies:d.enemies.map(e=>({x:e.x,y:e.y,kind:e.kind})),boss:s.boss?.active?{x:s.boss.x,y:s.boss.y,hp:s.boss.hp,phase:s.boss.phase,stage:s.boss.stage}:null,bossTrigger:s.level.bossTrigger,roof:s.level.platforms.find(q=>p.x>=q.x-25&&p.x<=q.x+q.w+25),obstacle:s.level.covers.some(c=>c.x>p.x&&c.x-p.x<210)||s.level.saws.some(c=>c.x>p.x&&c.x-p.x<150),chest:s.chests.some(c=>!c.opened&&Math.abs(c.x-p.x)<55&&Math.abs(p.body.bottom-c.y)<60),metrics:s.metrics};});
+// Erros da página interrompem o teste. No encerramento, solta teclas, avança
+// a narrativa com Enter, espera o menu e registra duração e progresso observado.
+if(errors.length)throw Error('browser: '+errors.join(' | '));if(p.ending){await release();for(let i=0;i<4;i++){await page.keyboard.press('Enter');await page.waitForTimeout(500);}await page.waitForFunction(()=>game.scene.isActive('MenuScene'));console.log('CAMPAIGN_VICTORY',JSON.stringify({durationMs:Date.now()-start,completed,deaths,waves:Object.fromEntries(Object.entries(waveSets).map(([k,v])=>[k,[...v]])),bossStages:Object.fromEntries(Object.entries(bossStages).map(([k,v])=>[k,[...v]])),errors}));return;}
+// Durante transições sem fase ativa, espera e consulta novamente. Sets guardam
+// índices de onda e estágios de chefe observados sem duplicação.
+if(!p.key){await page.waitForTimeout(100);continue;}if(p.key!==lastScene){lastScene=p.key;console.log('STAGE',p.key,'elapsed',Date.now()-start);waveSets[p.key]??=new Set();bossStages[p.key]??=new Set();}if(p.waveActive)waveSets[p.key].add(p.wave);if(p.boss)bossStages[p.key].add(p.boss.stage??p.boss.phase);
+// Na derrota, usa a interface pública para tentar novamente e limita a três
+// mortes por fase. Com vida, registra a conclusão e avança pela interface.
+if(p.finished){await release();if(p.hp<=0){deaths[p.key]++;console.log('DEATH',p.key,JSON.stringify({x:p.x,wave:p.wave,elapsed:Date.now()-start,deaths:deaths[p.key]}));if(deaths[p.key]>3)throw Error('limite de tentativas do controlador');}else{completed.push({stage:p.key,waves:p.wave,metrics:p.metrics,hp:p.hp});console.log('STAGE_COMPLETE',JSON.stringify(completed.at(-1)));}await page.waitForTimeout(600);await page.keyboard.press('Enter');await page.waitForTimeout(1500);continue;}
+// Relata progresso a cada dez segundos. Escolhe chefe, atirador ou inimigo mais
+// próximo e calcula direção e mira a partir de distâncias e obstáculos observados.
+const now=Date.now();if(now-lastLog>10000){console.log('PROGRESS',JSON.stringify({stage:p.key,x:Math.round(p.x),hp:p.hp,wave:p.wave,boss:p.boss,elapsed:now-start}));lastLog=now;}
+const target=p.boss||p.enemies.find(e=>e.kind==='shooter')||p.enemies.reduce((best,e)=>!best||Math.abs(e.x-p.x)<Math.abs(best.x-p.x)?e:best,null);let direction=0,up=false;if(target){const dx=target.x-p.x,dy=target.y-p.y;up=dy < -75;if(dy>65&&p.ground&&p.roof&&Math.abs(p.feet-p.roof.y)<5)direction=p.x<p.roof.x+p.roof.w/2?-1:1;else if(up&&p.ground&&p.roof&&p.feet>p.roof.y+20)direction=1;else if(!up&&p.obstacle&&dx>0)direction=1;else if(Math.abs(dx)>(up?55:240))direction=Math.sign(dx);else if(!up&&Math.sign(dx)!==p.facing)direction=Math.sign(dx);}else if(p.x<p.bossTrigger+150)direction=1;
+// Converte as decisões em teclas reais; interage com baús próximos e salta em
+// situações previstas. As esperas e limites são em milissegundos.
+await set('a',direction<0);await set('d',direction>0);await set('i',up);await set('l',!!target);if(p.chest&&now-lastChest>1300){await page.keyboard.press('e',{delay:40});lastChest=now;}if(p.ground&&now-lastJump>800&&((direction>0&&(p.obstacle||p.blocked))||(up&&!p.roof&&target&&Math.abs(target.x-p.x)<600)||(target&&Math.abs(target.x-p.x)<260&&now-lastJump>2000&&!up))){await page.keyboard.press('Space',{delay:180});lastJump=now;}await page.waitForTimeout(100);
+// Ao esgotar o prazo, lança erro. finally sempre libera teclas e fecha Chrome.
+}throw Error('tempo limite da tentativa contínua');}finally{await release().catch(()=>{});await browser.close();}})().catch(e=>{console.error('CAMPAIGN_FAILED',e);process.exitCode=1});

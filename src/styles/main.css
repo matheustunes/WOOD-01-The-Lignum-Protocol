@@ -1,5 +1,15 @@
+/* Estilos da página que contém o canvas Phaser. O jogo desenha sua própria
+   interface dentro do elemento #game; estas regras apenas dimensionam a página.
+   Seletores escolhem elementos HTML e cada declaração aplica uma propriedade. */
+/* :root representa a raiz do documento: solicita esquema escuro, define a cor
+   de fundo e uma família de fonte herdada quando não houver outra especificação. */
 :root { color-scheme: dark; background: #070f12; font-family: monospace; }
+/* Inclui bordas e preenchimentos no cálculo de largura e altura. */
 * { box-sizing: border-box; }
+/* Remove margens e barras de rolagem da página durante a execução. */
 body { margin: 0; overflow: hidden; }
+/* vw corresponde a 1% da largura da área visível e dvh a 1% de sua altura
+   dinâmica. Multiplicar por 100 faz o contêiner acompanhar a janela. */
 #game { width: 100vw; height: 100dvh; }
+/* Evita o espaço reservado por elementos inline abaixo do canvas. */
 canvas { display: block; }

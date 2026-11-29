@@ -1,0 +1,21 @@
+/* Observa transições e recarregamentos da sessão em produção ou desenvolvimento.
+ * No modo de alteração HMR, o arquivo informado deve ser uma cópia descartável. */
+// Diagnóstico local opcional; use uma cópia temporária para a alteração de desenvolvimento.
+const {chromium}=require(process.env.WOOD_PLAYWRIGHT_PATH||'../.npm-cache/_npx/e41f203b7505f1fb/node_modules/playwright');
+const fs=require('node:fs/promises'),assert=require('node:assert/strict');
+// Abre Chrome e recolhe erros da página; click encontra entradas por texto.
+(async()=>{const browser=await chromium.launch({executablePath:process.env.WOOD_CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+const click=async label=>{await page.waitForFunction(label=>window.woodTrace?.game.scene.getScene('MenuScene').menuEntries?.some(e=>e.label.text===label),label);const pos=await page.evaluate(label=>{const e=window.woodTrace.game.scene.getScene('MenuScene').menuEntries.find(e=>e.label.text===label);return {x:e.hit.x,y:e.hit.y}},label);await page.mouse.click(pos.x,pos.y);};
+// Ativa o rastreamento, inicia o trecho de demonstração e limpa eventos prévios.
+let original;try{assert(process.env.WOOD_TEST_URL);await page.goto(new URL('?woodtrace=1',process.env.WOOD_TEST_URL).href);await page.waitForFunction(()=>window.woodTrace?.game.scene.isActive('MenuScene'));await click('DEMONSTRAÇÃO');await click('COMBATE INTERMEDIÁRIO');await page.waitForFunction(()=>{const g=window.woodTrace.game,s=g.scene.getScene('CampaignForestScene');return g.scene.isActive('CampaignForestScene')&&s.player?.x>10800});await page.evaluate(()=>window.woodTrace.clear());
+// Desloca o jogador e aguarda; exige que a fase permaneça ativa sem uma
+// operação de cena que mande o jogador ao menu durante esse período.
+await page.keyboard.down('d');await page.waitForTimeout(1500);await page.keyboard.up('d');await page.waitForTimeout(8000);const before=await page.evaluate(()=>{const g=window.woodTrace.game,s=g.scene.getScene('CampaignForestScene');return {active:g.scene.isActive('CampaignForestScene'),finished:s.finished,hp:s.player.hp,x:s.player.x,events:window.woodTrace.read()}});assert(before.active&&!before.finished,JSON.stringify(before));assert(!before.events.some(e=>e.kind==='scene-operation'&&e.key==='MenuScene'),JSON.stringify(before.events));
+// Quando há arquivo de teste, acrescenta uma marca e espera recarga completa.
+// Essa expectativa é histórica e pode divergir da configuração atual que adia
+// recargas durante a partida. Sem o caminho, verifica produção sem HMR.
+if(process.env.WOOD_HMR_SOURCE){const path=process.env.WOOD_HMR_SOURCE;original=await fs.readFile(path,'utf8');await fs.appendFile(path,'\n// isolated diagnostic hot-update probe\n');await page.waitForFunction(()=>window.woodTrace?.read().some(e=>e.kind==='page-start'&&e.navigation==='reload'),null,{timeout:30000});await page.waitForFunction(()=>window.woodTrace.game.scene.isActive('MenuScene'));const events=await page.evaluate(()=>window.woodTrace.read());assert(events.some(e=>e.kind==='vite-full-reload')&&events.some(e=>e.kind==='page-hide'),JSON.stringify(events));console.log('PASS desenvolvimento: alteração em módulo causou reload da página e reinício no menu',JSON.stringify(events.filter(e=>['vite-full-reload','page-hide','page-start'].includes(e.kind))));
+}else{assert.deepEqual(errors,[]);console.log('PASS produção: 9,5 segundos de jogo no meio da floresta sem transição ao menu ou reload',JSON.stringify({hp:before.hp,x:before.x,events:before.events}));}
+// Em caso de falha, recolhe cenas, posição e eventos para diagnóstico. finally
+// restaura o arquivo temporário alterado e fecha o navegador.
+}catch(e){const state=await page.evaluate(()=>{const g=window.woodTrace?.game,s=g?.scene.getScene('CampaignForestScene');return {active:g?.scene.getScenes(true).map(x=>x.sys.settings.key),x:s?.player?.x,events:window.woodTrace?.read()}}).catch(()=>null);console.error('TRACE FAILURE',e,errors,JSON.stringify(state));throw e;}finally{if(original!==undefined)await fs.writeFile(process.env.WOOD_HMR_SOURCE,original);await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

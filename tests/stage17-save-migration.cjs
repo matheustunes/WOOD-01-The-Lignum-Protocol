@@ -1,0 +1,8 @@
+﻿/* Exercita seis migrações de coordenadas legadas e confere que vida e melhorias
+ * sobrevivem à leitura e gravação. O teste substitui localStorage por um Map. */
+// getItem devolve null para chaves ausentes; setItem e removeItem simulam a API.
+const assert=require('node:assert/strict');const store=new Map();global.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+// O laço percorre tuplas [fase, posição antiga, posição nova, ondas]. Para cada
+// cenário monta um snapshot, serializa JSON e verifica loadCampaign e saveCampaign.
+// A comparação do HP e de upgrades detecta perda de dados durante a migração.
+(async()=>{const m=await import('../src/systems/CampaignSave.js');for(const [stage,old,now,waves] of [['sawmill',6800,6850,3],['sawmill',6834,6850,3],['sawmill',15500,15450,7],['sawmill',15481,15450,7],['core',2550,2600,1],['core',2579,2600,1]]){const s=stage==='core'?m.initialCoreSnapshot():m.initialMillSnapshot();s.x=old;s.waves=waves;s.hp=73;s.upgrades=['overcharge'];store.set('wood01.campaign.v1',JSON.stringify({version:1,currentId:stage,status:'playing',completed:stage==='core'?['forest','sawmill']:['forest'],checkpoint:s}));const d=m.loadCampaign();assert(d,`${stage}:${old}`);assert.equal(d.checkpoint.x,now);assert.equal(d.checkpoint.hp,73);assert.deepEqual(d.checkpoint.upgrades,['overcharge']);assert(m.saveCampaign(s,stage));assert.equal(JSON.parse(store.get('wood01.campaign.v1')).checkpoint.x,now)}console.log('PASS seis coordenadas antigas migradas sem perda de progresso')})().catch(e=>{console.error(e);process.exitCode=1});
