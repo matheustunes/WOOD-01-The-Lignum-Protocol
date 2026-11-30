@@ -95,6 +95,7 @@ Os arquivos da integração estão em [`ports/r36s`](ports/r36s). Eles são uma 
 
 O relatório do projeto está disponível nos dois formatos:
 
+- [Ler o Game Design Document (GDD)](WOOD-01_GDD.pdf)
 - [Ler o relatório em PDF](WOOD-01_Documentacao_Academica.pdf)
 - [Baixar o relatório editável em Word](WOOD-01_Documentacao_Academica.docx)
 
